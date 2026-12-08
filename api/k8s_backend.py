@@ -89,7 +89,7 @@ class K8sBackend:
         q = self.core.read_namespaced_resource_quota("gpu-quota", ns(tenant))
         key = f"requests.{GPU_RESOURCE}"
         return {"tenant": tenant, "namespace": ns(tenant), "gpu_quota": int(q.spec.hard.get(key, 0)),
-                "gpus_in_use": int((q.status.used or {}).get(key, 0)) if q.status else 0}
+                "gpus_in_use": self._gpus_in_use(tenant)}
 
     def tenants(self) -> list[dict]:
         out = []
@@ -127,9 +127,28 @@ class K8sBackend:
             automount_service_account_token=False,
         )
 
+    def _gpus_in_use(self, tenant: str) -> int:
+        """GPUs requested by the tenant's live pods + jobs whose pod isn't created yet."""
+        used, with_pods = 0, set()
+        for p in self._pods(tenant):
+            if p.status.phase in ("Pending", "Running") and not p.metadata.deletion_timestamp:
+                used += int((p.metadata.annotations or {}).get("gpu.platform/gpus", 0))
+                with_pods.add(p.metadata.labels.get(INSTANCE_LABEL))
+        for j in self.batch.list_namespaced_job(ns(tenant), label_selector=f"{MANAGED_LABEL}=true").items:
+            done = any(c.status == "True" and c.type in ("Complete", "Failed") for c in (j.status.conditions or []))
+            if not done and j.metadata.labels.get(INSTANCE_LABEL) not in with_pods:
+                used += int((j.metadata.annotations or {}).get("gpu.platform/gpus", 0))
+        return used
+
     def launch(self, req: LaunchRequest) -> dict:
-        self.ensure_tenant(req.tenant)
+        info = self.ensure_tenant(req.tenant)
         namespace = ns(req.tenant)
+        # Kubernetes enforces the ResourceQuota when a Job's *pod* is created, which would leave
+        # an over-quota Job silently stuck. Check up front; the ResourceQuota stays as a backstop.
+        in_use = self._gpus_in_use(req.tenant)
+        if in_use + req.gpus > info["gpu_quota"]:
+            raise QuotaError(f"GPU quota exceeded for {req.tenant}: {in_use}/{info['gpu_quota']} GPUs in use, "
+                             f"requested {req.gpus}")
         labels = {MANAGED_LABEL: "true", TENANT_LABEL: req.tenant, INSTANCE_LABEL: req.name,
                   "gpu.platform/kind": req.kind, TYPE_LABEL: req.gpu_type}
         annotations = {"gpu.platform/gpus": str(req.gpus), "gpu.platform/max-hours": str(req.max_hours),
