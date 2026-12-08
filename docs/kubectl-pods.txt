@@ -1,0 +1,8 @@
+NAMESPACE           NAME                  READY   STATUS      RESTARTS   AGE     IP           NODE             NOMINATED NODE   READINESS GATES
+t-acme-871c         bert-z2nxb            0/1     Completed   0          10m     10.244.3.2   gpuaas-worker    <none>           <none>
+t-acme-ai           bert-finetune-2jzjj   0/1     Completed   0          58s     10.244.3.7   gpuaas-worker    <none>           <none>
+t-acme-ai           eval-t4-z97r9         0/1     Completed   0          56s     10.244.2.3   gpuaas-worker2   <none>           <none>
+t-globex-research   llm-eval-9vjvd        0/1     Completed   0          34s     10.244.2.4   gpuaas-worker2   <none>           <none>
+t-other-871c        needs-one-k98k2       0/1     Completed   0          10m     10.244.3.4   gpuaas-worker    <none>           <none>
+t-quota-871c        one-h5k6s             0/1     Completed   0          10m     10.244.2.2   gpuaas-worker2   <none>           <none>
+t-ttl-871c          forever-6cpsx         0/1     Error       0          9m44s   10.244.3.5   gpuaas-worker    <none>           <none>
