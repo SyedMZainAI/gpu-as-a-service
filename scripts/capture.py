@@ -39,7 +39,7 @@ with sync_playwright() as p:
     page.fill("[name=name]", "eval-t4")
     pick(page, "t4")
     page.fill("[name=gpus]", "1")
-    page.fill("[name=command]", "python train.py --epochs 6 --seconds-per-epoch 2")
+    page.fill("[name=command]", "python train.py --epochs 40 --seconds-per-epoch 2")
     page.click("button[type=submit]")
     page.wait_for_timeout(2500)
     # 3) over quota -> rejected by Kubernetes ResourceQuota

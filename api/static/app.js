@@ -12,7 +12,7 @@ let logsFor = null;
 
 TENANTS.forEach((t) => $('#tenant').append(new Option(t, t)));
 $('#tenant').value = localStorage.getItem('gpuaas-tenant') || TENANTS[0];
-$('#tenant').onchange = () => { localStorage.setItem('gpuaas-tenant', $('#tenant').value); refresh(); };
+$('#tenant').onchange = () => { localStorage.setItem('gpuaas-tenant', $('#tenant').value); logsFor = null; $('#logs').hidden = true; refresh(); };
 
 function form() {
   const f = new FormData($('#launchForm'));
