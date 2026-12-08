@@ -1,0 +1,24 @@
+# Local cluster for development and CI: two "GPU" workers (GPUs are simulated as an
+# extended resource, see scripts/fake-gpus.sh). Labels/taints match the EKS node groups.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: gpuaas
+nodes:
+  - role: control-plane
+  - role: worker
+    kubeadmConfigPatches:
+      - |
+        kind: JoinConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "gpu.platform/type=a10g"
+            register-with-taints: "nvidia.com/gpu=present:NoSchedule"
+  - role: worker
+    kubeadmConfigPatches:
+      - |
+        kind: JoinConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "gpu.platform/type=t4"
+            register-with-taints: "nvidia.com/gpu=present:NoSchedule"
+  - role: worker

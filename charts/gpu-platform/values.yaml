@@ -1,0 +1,29 @@
+image:
+  repository: gpuaas/api
+  tag: dev
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# kubernetes = real cluster, sim = in-memory simulator (no cluster access needed)
+backend: kubernetes
+
+# GPUs a new client namespace may request at once (ResourceQuota on nvidia.com/gpu)
+defaultTenantGpuQuota: 4
+
+# Set to require an X-API-Key header on /api/v1 (stored in a Secret)
+apiKey: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: alb
+  host: ""
+  annotations: {}
+
+resources:
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {cpu: 500m, memory: 256Mi}

@@ -1,0 +1,71 @@
+name: e2e
+
+# Real Kubernetes (kind) with simulated GPUs: builds the images, installs the Helm chart,
+# runs the end-to-end tests and (on manual runs) records the README screenshots/video.
+on:
+  push:
+    paths-ignore: ["docs/**", "**.md", "terraform/**"]
+  workflow_dispatch:
+    inputs:
+      capture:
+        description: "Record screenshots + demo video and commit them to docs/"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          config: k8s/kind/cluster.yaml
+          cluster_name: gpuaas
+      - name: Simulated GPUs
+        run: ./scripts/fake-gpus.sh && kubectl get nodes -L gpu.platform/type -o wide
+      - name: Build + load images
+        run: |
+          docker build -t gpuaas/api:dev .
+          docker build -t gpuaas/example-trainer:dev examples
+          kind load docker-image gpuaas/api:dev gpuaas/example-trainer:dev --name gpuaas
+      - name: Install platform
+        run: |
+          helm upgrade --install gpu-platform charts/gpu-platform -n gpu-platform --create-namespace --wait --timeout 3m
+          kubectl -n gpu-platform port-forward svc/gpu-platform 8080:80 > /tmp/pf.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/healthz && break; sleep 1; done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: End-to-end tests
+        run: E2E_API=http://localhost:8080 pytest tests/test_e2e_kind.py -v
+      - name: Cluster state
+        if: always()
+        run: |
+          kubectl get ns -l gpu.platform/managed=true
+          kubectl get pods -A -l gpu.platform/managed=true -o wide
+          kubectl describe nodes | grep -A3 "nvidia.com/gpu" | head -40
+
+      - name: Capture screenshots and demo video
+        if: github.event_name == 'workflow_dispatch' && inputs.capture
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python scripts/capture.py
+          ffmpeg -y -loglevel error -i docs/demo.webm -vf "setpts=PTS/1.5,fps=30" -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p -movflags +faststart docs/demo.mp4
+          ffmpeg -y -loglevel error -i docs/demo.mp4 -vf "fps=6,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" docs/demo.gif
+          rm docs/demo.webm
+          kubectl get pods -A -l gpu.platform/managed=true -o wide > docs/kubectl-pods.txt
+      - name: Commit captures
+        if: github.event_name == 'workflow_dispatch' && inputs.capture
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          git commit -m "Update README screenshots and demo video [skip ci]" || echo "nothing to commit"
+          git push

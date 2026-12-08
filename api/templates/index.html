@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPU-as-a-Service · Console</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path stroke-linecap="round" d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></g></svg>
+    </div>
+    <div><h1>GPU-as-a-Service</h1><p>Self-service GPU instances on Kubernetes · no infrastructure to manage</p></div>
+  </div>
+  <div class="right">
+    <label class="tenant">Client <select id="tenant"></select></label>
+    <span class="chip" title="control-plane backend">{{ backend }}</span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card pool">
+    <h2>GPU pool</h2>
+    <div id="pool" class="pool-grid"></div>
+  </section>
+
+  <section class="card launch">
+    <h2>Launch an instance</h2>
+    <form id="launchForm">
+      <div class="kinds">
+        {% for k, d in kinds.items() %}
+        <label class="kind"><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if k == 'job' }}><span><b>{{ 'Training job' if k == 'job' else 'Notebook' }}</b><small>{{ d.split(':')[1] }}</small></span></label>
+        {% endfor %}
+      </div>
+      <label>Name <input name="name" value="bert-finetune" required pattern="[a-z0-9-]+"></label>
+      <div class="gpus">
+        {% for g in catalog %}
+        <label class="gpu"><input type="radio" name="gpu_type" value="{{ g.key }}" {{ 'checked' if g.key == 'a10g' }}>
+          <span><b>{{ g.gpu }}</b><small>{{ g.memory_gb }} GB · ${{ '%.2f'|format(g.usd_per_gpu_hour) }}/GPU-h · {{ g.aws_instance }}</small></span></label>
+        {% endfor %}
+      </div>
+      <div class="row">
+        <label>GPUs <input name="gpus" type="number" min="1" max="8" value="2"></label>
+        <label>Max hours <input name="max_hours" type="number" min="0.05" max="72" step="0.05" value="4"></label>
+      </div>
+      <label>Image <input name="image" value="gpuaas/example-trainer:dev"></label>
+      <label id="cmdWrap">Command <input name="command" value="python train.py --epochs 8"></label>
+      <div class="est" id="est"></div>
+      <button class="btn" type="submit">Launch</button>
+      <p class="msg" id="msg"></p>
+    </form>
+  </section>
+
+  <section class="card instances">
+    <div class="head"><h2>Instances</h2><span class="muted" id="quota"></span></div>
+    <table>
+      <thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Node</th><th class="num">GPU-h</th><th class="num">Cost</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="logs" id="logs" hidden>
+      <div class="logs-head"><b id="logsTitle"></b><button class="link" id="closeLogs">close</button></div>
+      <pre id="logText"></pre>
+    </div>
+  </section>
+
+  <section class="card usage">
+    <h2>Usage &amp; billing</h2>
+    <div id="usage"></div>
+  </section>
+</main>
+<footer>Demo build · in the demo, GPUs are simulated (kind cluster / simulator), and production ran on AWS EKS GPU node groups</footer>
+<script>window.CATALOG = {{ catalog|tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
