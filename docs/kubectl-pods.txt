@@ -1,4 +1,4 @@
 NAMESPACE           NAME                  READY   STATUS      RESTARTS   AGE   IP           NODE             NOMINATED NODE   READINESS GATES
-t-acme-ai           bert-finetune-n7l4d   0/1     Completed   0          61s   10.244.3.7   gpuaas-worker    <none>           <none>
-t-acme-ai           eval-t4-9x9fn         0/1     Completed   0          58s   10.244.1.3   gpuaas-worker2   <none>           <none>
-t-globex-research   llm-eval-8qx2v        0/1     Completed   0          36s   10.244.1.4   gpuaas-worker2   <none>           <none>
+t-acme-ai           bert-finetune-cxthl   0/1     Completed   0          59s   10.244.1.7   gpuaas-worker    <none>           <none>
+t-acme-ai           eval-t4-htbqq         1/1     Running     0          57s   10.244.2.3   gpuaas-worker2   <none>           <none>
+t-globex-research   llm-eval-fv5rh        0/1     Pending     0          34s   <none>       <none>           <none>           <none>
