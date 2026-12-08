@@ -7,6 +7,12 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 URL = "http://localhost:8080"
 
 
+def shot(page, name):
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(DOCS / name), full_page=True)
+
+
 def pick(page, value):
     page.click(f"label:has(input[value={value}])")
 
@@ -14,8 +20,8 @@ def pick(page, value):
 with sync_playwright() as p:
     DOCS.mkdir(exist_ok=True)
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 1440, "height": 900}, record_video_dir=str(DOCS / "_v"),
-                        record_video_size={"width": 1440, "height": 900})
+    ctx = b.new_context(viewport={"width": 1440, "height": 1000}, record_video_dir=str(DOCS / "_v"),
+                        record_video_size={"width": 1440, "height": 1000})
     page = ctx.new_page()
     page.goto(URL)
     page.wait_for_timeout(1500)
@@ -42,13 +48,13 @@ with sync_playwright() as p:
     page.fill("[name=gpus]", "4")
     page.click("button[type=submit]")
     page.wait_for_timeout(3000)
-    page.screenshot(path=str(DOCS / "dashboard-quota.png"))
+    shot(page, "dashboard-quota.png")
     # 4) wait until running, open logs
     page.wait_for_function("document.body.innerText.includes('Running')", timeout=120000)
     page.wait_for_timeout(6000)
     page.click('[data-logs="acme-ai--bert-finetune"]')
     page.wait_for_timeout(8000)
-    page.screenshot(path=str(DOCS / "dashboard-running.png"))
+    shot(page, "dashboard-running.png")
     # 5) a second client fills the pool -> waiting for GPU
     page.select_option("#tenant", "globex-research")
     page.wait_for_timeout(1500)
@@ -57,10 +63,10 @@ with sync_playwright() as p:
     page.fill("[name=gpus]", "1")
     page.click("button[type=submit]")
     page.wait_for_timeout(6000)
-    page.screenshot(path=str(DOCS / "dashboard-waiting.png"))
+    shot(page, "dashboard-waiting.png")
     page.select_option("#tenant", "acme-ai")
     page.wait_for_timeout(20000)
-    page.screenshot(path=str(DOCS / "dashboard-completed.png"))
+    shot(page, "dashboard-completed.png")
     ctx.close()
     b.close()
     vid = next((DOCS / "_v").glob("*.webm"))
