@@ -17,7 +17,18 @@ infrastructure.
 > whole platform also runs on a local **kind** cluster where GPUs are **simulated** as a Kubernetes extended
 > resource, which is how the tests and recordings below were made, with no GPU bill.
 
-<!-- DEMO -->
+![Demo](docs/demo.gif)
+
+▶️ [Full demo video (MP4)](docs/demo.mp4). Recorded by GitHub Actions against the platform running on a real
+Kubernetes cluster (kind), with the Kubernetes backend.
+
+| Training job running on a GPU node, live logs | Second client queued: *"Insufficient nvidia.com/gpu"* |
+|---|---|
+| ![](docs/dashboard-running.png) | ![](docs/dashboard-waiting.png) |
+
+| Over-quota request rejected | Usage & billing per client |
+|---|---|
+| ![](docs/dashboard-quota.png) | ![](docs/dashboard-completed.png) |
 
 ## What clients get
 
